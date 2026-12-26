@@ -1,0 +1,17 @@
+# Runtime data & user privacy
+data/
+_demo_test/
+
+# Build outputs
+dist/
+build/
+node_modules/
+
+# Local screenshots & logs
+nasdrop_*.jpg
+nasdrop_*.png
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

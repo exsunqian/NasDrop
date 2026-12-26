@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NasDrop — 智能归档与 NAS 视频同步工具</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左侧极简导航栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <path d="M14 3C14 3 6.5 11.2 6.5 16.5C6.5 20.64 9.86 24 14 24C18.14 24 21.5 20.64 21.5 16.5C21.5 11.2 14 3 14 3Z" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="10.5" y="15" width="7" height="5" rx="1.2" fill="#2563EB"/>
+            <circle cx="12.5" cy="17.5" r="0.8" fill="#FFFFFF"/>
+          </svg>
+        </div>
+        <span class="brand-name">NasDrop</span>
+        <span class="brand-ver">v1.3</span>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="organize">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h11A1.5 1.5 0 0 1 17 6.5v1A1.5 1.5 0 0 1 15.5 9h-11A1.5 1.5 0 0 1 3 7.5v-1Z"/>
+            <path d="M4.5 9v6.5A1.5 1.5 0 0 0 6 17h8a1.5 1.5 0 0 0 1.5-1.5V9"/>
+            <path d="M8.2 12.5h3.6" stroke-linecap="round"/>
+          </svg>
+          <span>归档整理</span>
+        </button>
+
+        <button class="nav-item" data-tab="sync">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M16.2 7.5A6.5 6.5 0 0 0 4.6 5.6L3.5 6.7M3.5 3.5v3.2h3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M3.8 12.5a6.5 6.5 0 0 0 11.6 1.9l1.1-1.1m0 3.2v-3.2h-3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>同步工作台</span>
+        </button>
+
+        <button class="nav-item" data-tab="history">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <circle cx="10" cy="10" r="7"/>
+            <path d="M10 6.5V10l2.4 1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>操作历史</span>
+        </button>
+
+        <button class="nav-item" data-tab="settings">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M3.5 6h13M3.5 10h13M3.5 14h13" stroke-linecap="round"/>
+            <circle cx="7" cy="6" r="1.5" fill="var(--bg-sidebar)"/>
+            <circle cx="13" cy="10" r="1.5" fill="var(--bg-sidebar)"/>
+            <circle cx="8.5" cy="14" r="1.5" fill="var(--bg-sidebar)"/>
+          </svg>
+          <span>规则配置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="nasStatusPill">
+          <span class="dot dot-green"></span>
+          <span id="nasStatusText">引擎就绪</span>
+        </div>
+        <div class="mem-indicator">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="3" y="3" width="10" height="10" rx="1.5"/>
+            <path d="M6 1v2M10 1v2M6 13v2M10 13v2M1 6h2M1 10h2M13 6h2M13 10h2"/>
+          </svg>
+          <span>内存 <strong id="memUsage">--</strong> MB</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧主内容区 -->
+    <main class="main-area">
+      <!-- ==================== 页面 1：归档整理 ==================== -->
+      <section class="tab-panel active" id="tab-organize">
+        <div class="top-bar">
+          <div class="path-input-group flex-1">
+            <span class="path-label">整理目录</span>
+            <input id="orgRootInput" class="path-input" placeholder="输入或选择一级目录，如 D:\素材库\2026项目" list="recentOrganizeList" />
+            <datalist id="recentOrganizeList"></datalist>
+            <button class="icon-btn" id="orgPickBtn" title="选择文件夹">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h3.8l1.6 1.8h5.6A1.5 1.5 0 0 1 17 7.3v7.2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9Z"/></svg>
+            </button>
+          </div>
+
+          <div class="segmented" id="orgModeSwitch">
+            <button class="seg-btn active" data-mode="contains">智能包含</button>
+            <button class="seg-btn" data-mode="prefix">前缀匹配</button>
+          </div>
+
+          <label class="toggle-wrap" title="只处理视频文件">
+            <span class="toggle-text">仅视频</span>
+            <input type="checkbox" id="orgOnlyVideo" checked />
+            <span class="toggle-track"></span>
+          </label>
+
+          <button class="btn btn-outline" id="orgScanBtn">
+            <svg class="btn-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 10a6 6 0 1 1-1.6-4.1M16 4v3.2h-3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>重新扫描</span>
+          </button>
+        </div>
+
+        <!-- 汇总条 -->
+        <div class="banner banner-info" id="orgBanner">
+          <div class="banner-left">
+            <div class="banner-title" id="orgBannerTitle">请选择包含散落文件和二级子目录的一级目录</div>
+            <div class="banner-sub" id="orgBannerSub">同盘原子秒移 · 最长目录名优先 · 支持一键撤销</div>
+          </div>
+          <div class="banner-pills" id="orgBannerPills">
+            <span class="pill pill-green">已匹配 0</span>
+            <span class="pill pill-amber">多目录冲突 0</span>
+            <span class="pill pill-gray">无匹配 0</span>
+          </div>
+        </div>
+
+        <!-- 归档预览表格 -->
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" id="orgSelectAll" /></th>
+                  <th>散落文件（高亮命中关键词）</th>
+                  <th>搬迁至目标二级目录</th>
+                  <th class="col-size">大小</th>
+                  <th class="col-status">状态</th>
+                </tr>
+              </thead>
+              <tbody id="orgTableBody">
+                <tr><td colspan="5" class="empty-cell">选择整理目录并点击「重新扫描」，系统将自动匹配同名二级目录并校验同名文件</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 底部悬浮操作栏 -->
+        <div class="bottom-bar">
+          <div class="bottom-info" id="orgBottomInfo">已选 0 个文件 · 同盘瞬移 · 重名策略：跳过</div>
+          <div class="bottom-actions">
+            <button class="btn btn-outline" id="orgUndoBtn" disabled>撤销上次</button>
+            <button class="btn btn-ghost hidden" id="orgGoSyncBtn">去同步到 NAS →</button>
+            <button class="btn btn-primary" id="orgExecuteBtn" disabled>一键全部归档</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 页面 2：同步工作台 ==================== -->
+      <section class="tab-panel" id="tab-sync">
+        <div class="top-bar">
+          <div class="path-input-group flex-1">
+            <span class="path-label">源目录</span>
+            <input id="syncSourceInput" class="path-input" placeholder="PC 源目录，如 D:\素材库\2026项目" list="recentSourceList" />
+            <datalist id="recentSourceList"></datalist>
+            <button class="icon-btn" id="syncPickSourceBtn" title="选择源目录">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h3.8l1.6 1.8h5.6A1.5 1.5 0 0 1 17 7.3v7.2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9Z"/></svg>
+            </button>
+          </div>
+
+          <span class="arrow-sep">→</span>
+
+          <div class="path-input-group flex-1">
+            <span class="path-label">NAS 目标</span>
+            <input id="syncTargetInput" class="path-input" placeholder="NAS 目录，如 Z:\NAS媒体库 或 \\NAS\video" list="recentTargetList" />
+            <datalist id="recentTargetList"></datalist>
+            <button class="icon-btn" id="syncPickTargetBtn" title="选择 NAS 目录">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h3.8l1.6 1.8h5.6A1.5 1.5 0 0 1 17 7.3v7.2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9Z"/></svg>
+            </button>
+          </div>
+
+          <button class="btn btn-outline" id="syncScanBtn" title="扫描并自动对齐层级">
+            <svg class="btn-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 10a6 6 0 1 1-1.6-4.1M16 4v3.2h-3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>扫描匹配</span>
+          </button>
+
+          <button class="btn btn-ghost" id="syncReindexBtn" title="重新扫描 NAS 目录树并刷新缓存">刷新索引</button>
+
+          <label class="toggle-wrap">
+            <span class="toggle-text">仅看未复制</span>
+            <input type="checkbox" id="syncOnlyUncopied" />
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+
+        <!-- 智能层级对齐条 -->
+        <div class="banner banner-info" id="syncAlignBanner">
+          <div class="align-content">
+            <div class="align-head">
+              <div class="banner-title" id="syncAlignTitle">选择源目录和 NAS 目标目录后，点击「扫描匹配」自动识别对应层级</div>
+              <span class="pill pill-blue" id="syncAlignBadge">智能层级对齐</span>
+            </div>
+            <div class="sample-paths hidden" id="syncSamplePaths">
+              <div class="sample-row">
+                <span class="sample-label">源路径：</span>
+                <div class="crumbs" id="sampleSourceCrumbs"></div>
+                <span class="sample-hint">（点击任意目录名可手动切换匹配层）</span>
+              </div>
+              <div class="sample-row">
+                <span class="sample-label">目标路径：</span>
+                <div class="crumbs" id="sampleTargetCrumbs"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 同步文件预览表格 -->
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div class="toolbar-stats" id="syncStatsText">共 0 个视频</div>
+            <div class="toolbar-actions" style="align-items:center;gap:10px">
+              <label class="toggle-wrap" title="默认仅勾选二级及以下子目录的视频；开启后会同时勾选一级目录根目录下的散落文件">
+                <span class="toggle-text">勾选一级目录文件</span>
+                <input type="checkbox" id="syncIncludeRootFiles" />
+                <span class="toggle-track"></span>
+              </label>
+              <button class="btn btn-xs btn-ghost" id="syncBatchMarkCopied">将选中标为已复制</button>
+              <button class="btn btn-xs btn-ghost" id="syncBatchClearMark">清除选中标记</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="col-check"><input type="checkbox" id="syncSelectAll" /></th>
+                  <th>源目录 / 视频文件</th>
+                  <th>匹配到的 NAS 目标路径</th>
+                  <th class="col-size">大小</th>
+                  <th class="col-status">状态</th>
+                  <th class="col-act">标记</th>
+                </tr>
+              </thead>
+              <tbody id="syncTableBody">
+                <tr><td colspan="6" class="empty-cell">请先选择 PC 源目录与 NAS 目标目录，然后点击「扫描匹配」</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 底部悬浮操作栏（空闲 / 传输进度双态） -->
+        <div class="bottom-bar" id="syncBottomIdle">
+          <div class="bottom-info" id="syncBottomInfo">已选 0 个视频 · 共 0 B · 冲突：跳过同名同大小</div>
+          <div class="bottom-actions">
+            <button class="btn btn-outline" id="syncSaveProfileBtn">存为常用方案</button>
+            <button class="btn btn-warn-outline" id="syncStartCutBtn" disabled title="复制到 NAS 并校验大小一致后删除源文件（不删原目录）">开始批量剪切</button>
+            <button class="btn btn-primary" id="syncStartCopyBtn" disabled>开始批量复制</button>
+          </div>
+        </div>
+
+        <div class="bottom-bar progress-bar-wrap hidden" id="syncBottomRunning">
+          <div class="progress-meta">
+            <div class="progress-top">
+              <span id="copyCurrentFile">正在复制...</span>
+              <span id="copySpeedText">0 MB/s</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="copyProgressFill" style="width: 0%"></div>
+            </div>
+            <div class="progress-sub" id="copyProgressSub">0 / 0 个文件</div>
+          </div>
+          <div class="bottom-actions">
+            <button class="btn btn-outline" id="copyPauseBtn">暂停</button>
+            <button class="btn btn-danger-outline" id="copyCancelBtn">取消</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 页面 3：操作历史 ==================== -->
+      <section class="tab-panel" id="tab-history">
+        <div class="top-bar">
+          <div class="path-input-group flex-1">
+            <span class="path-label">搜索</span>
+            <input id="histSearchInput" class="path-input" placeholder="按文件名、源目录或 NAS 路径搜索..." />
+          </div>
+          <div class="segmented" id="histFilterSwitch">
+            <button class="seg-btn active" data-kind="all">全部</button>
+            <button class="seg-btn" data-kind="copy">NAS 复制</button>
+            <button class="seg-btn" data-kind="cut">NAS 剪切</button>
+            <button class="seg-btn" data-kind="organize">归档整理</button>
+          </div>
+          <button class="btn btn-outline" id="histRefreshBtn">刷新</button>
+        </div>
+
+        <div class="history-list" id="historyList">
+          <div class="empty-card">暂无操作历史记录</div>
+        </div>
+      </section>
+
+      <!-- ==================== 页面 4：规则配置 ==================== -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3 class="card-title">基础与文件规则</h3>
+            <div class="form-row">
+              <label>视频文件扩展名白名单（逗号分隔）</label>
+              <input id="cfgVideoExts" class="form-input" />
+            </div>
+            <div class="form-row">
+              <label>复制到 NAS 遇到同名文件时</label>
+              <select id="cfgCopyConflict" class="form-input">
+                <option value="skip_same_size">内容一致自动跳过打标，同名差异保护跳过（推荐）</option>
+                <option value="overwrite">覆盖目标文件</option>
+                <option value="rename">自动追加序号重命名（_1, _2）</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>归档整理遇到同名文件时</label>
+              <select id="cfgOrganizeConflict" class="form-input">
+                <option value="skip">跳过不覆盖（推荐）</option>
+                <option value="rename">自动追加序号重命名（_1, _2）</option>
+              </select>
+            </div>
+            <div class="form-row-inline">
+              <div class="form-row flex-1">
+                <label>流式复制缓冲区（MB）</label>
+                <input id="cfgBufferMb" type="number" min="1" max="16" class="form-input" />
+              </div>
+              <div class="form-row flex-1">
+                <label>界面主题</label>
+                <select id="cfgTheme" class="form-input">
+                  <option value="light">极简浅色（Light）</option>
+                  <option value="dark">精致暗黑（Dark）</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" id="cfgSaveBtn">保存配置</button>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3 class="card-title">已保存的常用目录方案</h3>
+            <div id="profilesList" class="profiles-list">
+              <div class="empty-muted">暂无常用方案，可在「同步工作台」底部点击「存为常用方案」</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast 轻提示 -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
