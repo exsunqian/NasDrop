@@ -35,14 +35,18 @@
 
 ## 快速开始
 
-### 方式一：直接下载单文件可执行程序（推荐）
-1. 前往本仓库的 **[Releases](../../releases)** 页面，下载最新的 `NasDrop-v1.3-win-x64.exe`（免安装、无需本机安装 Node.js）。
-2. 将 `.exe` 放入任意目录，**双击运行**：
-   - 程序会自动启动本地 HTTP 服务（默认 `http://127.0.0.1:19527`）；
-   - 自动拉起 Microsoft Edge 独立应用窗口（`--app` 模式），若未安装 Edge 则自动使用系统默认浏览器打开。
-3. 运行数据（SQLite 数据库与独立 Edge Profile）默认保存在 `.exe` 同级的 `data/` 目录中，绿色便携；关闭控制台窗口或按 `Ctrl + C` 即可停止服务。
+### 环境要求
+- Windows 10 / 11
+- 已安装 **Node.js >= 22.5.0**（推荐 **Node.js 26+**，使用内置 `node:sqlite`，无需安装任何 npm 依赖）
 
-### 方式二：从源码运行（需 Node.js >= 26.0.0）
+### 方式一：下载轻量便携包（推荐，< 100 KB）
+1. 前往本仓库的 **[Releases](../../releases)** 页面，下载最新的 `NasDrop-v1.3-portable.zip`。
+2. 解压到任意文件夹，直接双击 **`NasDrop.exe`**：
+   - 极简原生启动器（约 10 KB，**无黑框**）会自动检测本机 Node.js 环境（未安装时弹窗引导下载）；
+   - 自动在后台静默启动本地服务（默认 `http://127.0.0.1:19527`）并拉起 Microsoft Edge 独立应用窗口（`--app` 模式），未安装 Edge 时回退到系统默认浏览器。
+3. 运行数据（SQLite 数据库与独立 Edge Profile）默认保存在解压目录的 `data/` 文件夹中，绿色便携。
+
+### 方式二：从源码运行
 ```powershell
 git clone https://github.com/exsunqian/NasDrop.git
 cd NasDrop
@@ -58,25 +62,21 @@ npm start
 | 参数 / 环境变量 | 说明 | 默认值 |
 | :--- | :--- | :--- |
 | `NASDROP_PORT` | 本地服务监听端口 | `19527` |
-| `NASDROP_DATA_DIR` | 自定义数据目录（存放 `nasdrop.db`） | 源码目录/exe 同级 `data/` |
-| `--open` | 源码启动时自动打开桌面窗口 | SEA 模式下默认开启 |
+| `NASDROP_DATA_DIR` | 自定义数据目录（存放 `nasdrop.db`） | 程序目录 `data/` |
+| `--open` | 源码启动时自动打开桌面窗口 | 默认关闭 |
 | `--no-open` / `NASDROP_NO_OPEN=1` | 仅启动本地服务，不自动弹出浏览器窗口 | 未开启 |
 
 ---
 
-## 自行打包单文件 `.exe`
-
-本项目利用 Node.js 26 内置的 Single Executable Applications（`node --build-sea`）实现**零第三方依赖**打包：
+## 自行构建打包
 
 ```powershell
-# 确认 Node.js 版本 >= 26.0.0
-node -v
-
-# 构建单文件 dist/NasDrop.exe
+# 构建轻量原生启动器 + 便携压缩包（< 100 KB，使用本机 Node.js 环境）
 npm run build:exe
-```
 
-构建产物位于 `dist/NasDrop.exe`，前端静态资源（`public/`）已全部内嵌至可执行文件中，可直接分发单文件运行。
+# （可选）如需内嵌完整 Node.js 运行时的免环境单文件 EXE（约 95 MB，需 Node.js 26+）
+npm run build:sea
+```
 
 ---
 

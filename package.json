@@ -6,11 +6,12 @@
   "private": false,
   "license": "MIT",
   "engines": {
-    "node": ">=26.0.0"
+    "node": ">=22.5.0"
   },
   "scripts": {
     "start": "node server.mjs",
     "test": "node tests/run-tests.mjs",
-    "build:exe": "node scripts/build-exe.mjs"
+    "build:exe": "node scripts/build-portable.mjs",
+    "build:sea": "node scripts/build-exe.mjs"
   }
 }
